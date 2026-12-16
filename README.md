@@ -8,6 +8,14 @@ Framework-agnostic Node client for the Kistn API. Supports npm, pnpm, yarn (clas
 npm install @kistn/js-client
 ```
 
+### Upgrading from 0.1
+
+`npm update` keeps a `^0.1.0` range on 0.1.x. Move to 0.2 explicitly:
+
+```bash
+npm install @kistn/js-client@^0.2
+```
+
 ## Setup
 
 Copy `kistn.config.js.example` to `kistn.config.js` (or `.json`) in your project root:

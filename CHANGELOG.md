@@ -3,7 +3,7 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
-## [0.2.0] - Unreleased
+## [0.2.0] - 2026-12-16
 
 ### Added
 - Findings carry the advisory `title` and `cve_id` (both nullable), taken from the npm/yarn/bun/pnpm audit output (`title`; `cves[0]` where reported, npm audit reports no CVE). Kistn server 0.2.2+ shows them; older servers ignore them.
