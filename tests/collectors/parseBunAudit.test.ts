@@ -28,8 +28,8 @@ describe('parseBunAudit', () => {
     const findings = parseBunAudit(rawJson, { lodash: '4.17.20' });
 
     expect(findings).toEqual([
-      { packageName: 'lodash', packageVersion: '4.17.20', advisoryId: 'GHSA-35jh-r3h4-6jhm', severity: 'high' },
-      { packageName: 'lodash', packageVersion: '4.17.20', advisoryId: 'GHSA-29mw-wpgm-hmr9', severity: 'medium' },
+      { packageName: 'lodash', packageVersion: '4.17.20', advisoryId: 'GHSA-35jh-r3h4-6jhm', severity: 'high', title: 'Command Injection in lodash', cveId: null },
+      { packageName: 'lodash', packageVersion: '4.17.20', advisoryId: 'GHSA-29mw-wpgm-hmr9', severity: 'medium', title: 'Regular Expression Denial of Service (ReDoS) in lodash', cveId: null },
     ]);
   });
 
@@ -65,7 +65,7 @@ describe('parseBunAudit', () => {
 
     const findings = parseBunAudit(rawJson, {});
 
-    expect(findings).toEqual([{ packageName: 'lodash', packageVersion: '*', advisoryId: 'NPM-1', severity: 'low' }]);
+    expect(findings).toEqual([{ packageName: 'lodash', packageVersion: '*', advisoryId: 'NPM-1', severity: 'low', title: null, cveId: null }]);
   });
 
   it('skips advisories without any identifier', () => {
@@ -84,7 +84,7 @@ describe('parseBunAudit', () => {
     const findings = parseBunAudit(rawJson, { lodash: '4.17.20' });
 
     expect(findings).toEqual([
-      { packageName: 'lodash', packageVersion: '4.17.20', advisoryId: 'GHSA-aaaa-bbbb-cccc', severity: 'low' },
+      { packageName: 'lodash', packageVersion: '4.17.20', advisoryId: 'GHSA-aaaa-bbbb-cccc', severity: 'low', title: null, cveId: null },
     ]);
   });
 

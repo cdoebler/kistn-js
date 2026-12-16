@@ -35,3 +35,23 @@ export function computeHash(payload: InventoryPayload): string {
 
   return createHash('sha256').update(phpStyleJsonEncode(reduced)).digest('hex');
 }
+
+/**
+ * Local-only hash (cached as `<ecosystem>.findings`) that triggers a push when findings
+ * change while packages don't. title/cve_id are included so upgrading the client
+ * re-pushes once and fills in titles for findings the server already has.
+ */
+export function computeFindingsHash(payload: InventoryPayload): string {
+  const reduced = payload.findings.map((f) => ({
+    advisory_id: f.advisoryId,
+    package_name: f.packageName,
+    package_version: f.packageVersion,
+    severity: f.severity,
+    title: f.title ?? null,
+    cve_id: f.cveId ?? null,
+  }));
+
+  reduced.sort((a, b) => (a.advisory_id < b.advisory_id ? -1 : a.advisory_id > b.advisory_id ? 1 : 0));
+
+  return createHash('sha256').update(phpStyleJsonEncode(reduced)).digest('hex');
+}

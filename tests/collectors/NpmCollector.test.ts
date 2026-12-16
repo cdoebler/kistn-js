@@ -42,7 +42,7 @@ describe('NpmCollector', () => {
     const lodash = payload!.packages.find((p) => p.name === 'lodash');
     expect(lodash?.availableVersion).toBe('4.17.22');
     expect(payload!.findings).toEqual([
-      { packageName: 'lodash', packageVersion: '4.17.21', advisoryId: 'GHSA-abcd-1234-efgh', severity: 'high' },
+      { packageName: 'lodash', packageVersion: '4.17.21', advisoryId: 'GHSA-abcd-1234-efgh', severity: 'high', title: null, cveId: null },
     ]);
   });
 

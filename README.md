@@ -25,7 +25,8 @@ Or set `KISTN_BASE_URL`, `KISTN_PROJECT_ID`, `KISTN_TOKEN` env vars (override fi
 
 ### Lockfile upload (`transmit_files`)
 
-Every push sends the package inventory (names, versions, dependency flags) and your local audit findings.
+Every push sends the package inventory (names, versions, dependency flags) and your local audit findings
+(advisory ID, severity, and, where the audit reports them, the advisory title and CVE ID).
 Your lockfile and `package.json` are **not** uploaded unless you opt in:
 
 | Value | Behaviour |
@@ -48,7 +49,7 @@ your full dependency tree, so enable this only if you are fine sharing that data
 npx kistn-push
 ```
 
-Detects your package manager from the lockfile present (`bun.lock` → `pnpm-lock.yaml` → `yarn.lock` → `package-lock.json`), parses the package tree, runs that PM's audit/outdated commands for findings and available versions (best-effort — skipped gracefully if the PM CLI is unavailable), and pushes to the API.
+Detects your package manager from the lockfile present (`bun.lock` → `pnpm-lock.yaml` → `yarn.lock` → `package-lock.json`), parses the package tree, runs that PM's audit/outdated commands for findings and available versions (best-effort — skipped gracefully if the PM CLI is unavailable), and pushes to the API. A push happens when the package list changed on the server side, or when the findings differ from the last push (tracked in `.inventory.hash`), so newly published advisories are reported even with an unchanged lockfile.
 
 ### Push Flow
 

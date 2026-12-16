@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createHash } from 'node:crypto';
-import { computeHash } from '../src/HashComputer';
-import { createInventoryPayload, Package } from '../src/dto/types';
+import { computeFindingsHash, computeHash } from '../src/HashComputer';
+import { createInventoryPayload, Finding, Package } from '../src/dto/types';
 
 function pkg(overrides: Partial<Package>): Package {
   return { name: 'a', version: '1.0.0', ecosystem: 'npm', isDirect: true, isDev: false, depth: 0, ...overrides };
@@ -39,5 +39,31 @@ describe('computeHash', () => {
     const expectedJson = '[{"name":"caf\\u00e9","version":"1.0.0","is_direct":true,"is_dev":false,"depth":0}]';
     const expected = createHash('sha256').update(expectedJson).digest('hex');
     expect(computeHash(payload)).toBe(expected);
+  });
+});
+
+describe('computeFindingsHash', () => {
+  const finding = (overrides: Partial<Finding> = {}): Finding => ({
+    packageName: 'lodash', packageVersion: '4.17.20', advisoryId: 'GHSA-p6mc-m468-83gw', severity: 'high', title: null, cveId: null, ...overrides,
+  });
+  const hashOf = (...findings: Finding[]) => computeFindingsHash(createInventoryPayload([], findings));
+
+  it('changes when a title is added', () => {
+    expect(hashOf(finding({ title: 'Prototype Pollution in lodash' }))).not.toBe(hashOf(finding()));
+  });
+
+  it('changes when a CVE id is added', () => {
+    expect(hashOf(finding({ cveId: 'CVE-2020-8203' }))).not.toBe(hashOf(finding()));
+  });
+
+  it('treats a missing title/cveId like null', () => {
+    const { title, cveId, ...withoutDetails } = finding();
+    expect(hashOf(withoutDetails as Finding)).toBe(hashOf(finding()));
+  });
+
+  it('is stable regardless of finding order (sorts by advisory id)', () => {
+    const a = finding({ advisoryId: 'GHSA-aaaa' });
+    const b = finding({ advisoryId: 'GHSA-bbbb' });
+    expect(hashOf(b, a)).toBe(hashOf(a, b));
   });
 });

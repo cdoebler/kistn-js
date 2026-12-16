@@ -63,6 +63,23 @@ describe('InventoryClient', () => {
     expect(body.ecosystems.npm.packages[0].name).toBe('lodash');
   });
 
+  it('push sends title and cve_id with every finding, null when unknown', async () => {
+    (fetch as any).mockResolvedValue({ status: 202, text: async () => '' });
+
+    await client.push({
+      npm: createInventoryPayload([], [
+        { packageName: 'lodash', packageVersion: '4.17.20', advisoryId: 'GHSA-p6mc-m468-83gw', severity: 'high', title: 'Prototype Pollution in lodash', cveId: 'CVE-2020-8203' },
+        { packageName: 'braces', packageVersion: '3.0.2', advisoryId: 'GHSA-grv7-fg5c-xmjg', severity: 'high' },
+      ]),
+    });
+
+    const body = JSON.parse((fetch as any).mock.calls[0][1].body);
+    expect(body.ecosystems.npm.findings).toEqual([
+      { package_name: 'lodash', package_version: '4.17.20', advisory_id: 'GHSA-p6mc-m468-83gw', severity: 'high', title: 'Prototype Pollution in lodash', cve_id: 'CVE-2020-8203' },
+      { package_name: 'braces', package_version: '3.0.2', advisory_id: 'GHSA-grv7-fg5c-xmjg', severity: 'high', title: null, cve_id: null },
+    ]);
+  });
+
   it('push bundles multiple ecosystems in one request', async () => {
     (fetch as any).mockResolvedValue({ status: 202, text: async () => '' });
 

@@ -46,7 +46,7 @@ describe('YarnCollector', () => {
     const collector = new YarnCollector(join(classicDir, 'yarn.lock'), join(classicDir, 'package.json'), runner);
     const payload = collector.collect();
     expect(payload!.findings).toEqual([
-      { packageName: 'lodash', packageVersion: '4.17.21', advisoryId: 'GHSA-abcd-1234-efgh', severity: 'high' },
+      { packageName: 'lodash', packageVersion: '4.17.21', advisoryId: 'GHSA-abcd-1234-efgh', severity: 'high', title: null, cveId: null },
     ]);
   });
 
@@ -115,7 +115,7 @@ describe('YarnCollector', () => {
     const payload = collector.collect();
 
     expect(payload!.findings).toEqual([
-      { packageName: 'lodash', packageVersion: '4.17.21', advisoryId: 'GHSA-abcd-1234-efgh', severity: 'high' },
+      { packageName: 'lodash', packageVersion: '4.17.21', advisoryId: 'GHSA-abcd-1234-efgh', severity: 'high', title: null, cveId: null },
     ]);
     expect(payload!.packages.find((p) => p.name === 'lodash')?.availableVersion).toBe('4.17.22');
   });

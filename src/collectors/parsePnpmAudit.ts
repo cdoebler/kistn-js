@@ -1,5 +1,6 @@
 import { Finding } from '../dto/types';
 import { advisoryIdOf } from './advisoryIdOf';
+import { advisoryDetailsOf } from './advisoryDetailsOf';
 import { normalizeSeverity } from './normalizeSeverity';
 
 export function parsePnpmAudit(rawJson: string, installedVersions: Record<string, string>): Finding[] {
@@ -33,6 +34,7 @@ export function parsePnpmAudit(rawJson: string, installedVersions: Record<string
       packageVersion: installedVersions[name] ?? '*',
       advisoryId,
       severity: normalizeSeverity(advisory.severity),
+      ...advisoryDetailsOf(advisory),
     });
   }
 

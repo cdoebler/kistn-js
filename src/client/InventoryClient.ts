@@ -66,6 +66,8 @@ export class InventoryClient {
           package_version: f.packageVersion,
           advisory_id: f.advisoryId,
           severity: f.severity,
+          title: f.title ?? null,
+          cve_id: f.cveId ?? null,
         })),
         private_packages: payload.privatePackages,
       };

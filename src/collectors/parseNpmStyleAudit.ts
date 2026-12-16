@@ -1,5 +1,6 @@
 import { Finding } from '../dto/types';
 import { advisoryIdOf } from './advisoryIdOf';
+import { advisoryDetailsOf } from './advisoryDetailsOf';
 import { normalizeSeverity } from './normalizeSeverity';
 
 export function parseNpmStyleAudit(rawJson: string, installedVersions: Record<string, string>): Finding[] {
@@ -40,6 +41,7 @@ export function parseNpmStyleAudit(rawJson: string, installedVersions: Record<st
         packageVersion: installedVersions[name] ?? '*',
         advisoryId,
         severity: normalizeSeverity(item.severity ?? vuln.severity),
+        ...advisoryDetailsOf(item),
       });
     }
   }

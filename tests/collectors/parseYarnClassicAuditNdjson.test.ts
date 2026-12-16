@@ -11,7 +11,7 @@ describe('parseYarnClassicAuditNdjson', () => {
     const findings = parseYarnClassicAuditNdjson(ndjson, { lodash: '4.17.20' });
 
     expect(findings).toEqual([
-      { packageName: 'lodash', packageVersion: '4.17.20', advisoryId: 'GHSA-abcd-1234-efgh', severity: 'high' },
+      { packageName: 'lodash', packageVersion: '4.17.20', advisoryId: 'GHSA-abcd-1234-efgh', severity: 'high', title: null, cveId: null },
     ]);
   });
 
@@ -29,7 +29,7 @@ describe('parseYarnClassicAuditNdjson', () => {
 
     const findings = parseYarnClassicAuditNdjson(ndjson, {});
 
-    expect(findings).toEqual([{ packageName: 'unknown', packageVersion: '*', advisoryId: 'CVE-2024-4068', severity: 'high' }]);
+    expect(findings).toEqual([{ packageName: 'unknown', packageVersion: '*', advisoryId: 'CVE-2024-4068', severity: 'high', title: null, cveId: 'CVE-2024-4068' }]);
   });
 
   it('skips advisories without any identifier', () => {

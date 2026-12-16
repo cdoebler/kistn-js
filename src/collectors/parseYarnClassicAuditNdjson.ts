@@ -1,5 +1,6 @@
 import { Finding } from '../dto/types';
 import { advisoryIdOf } from './advisoryIdOf';
+import { advisoryDetailsOf } from './advisoryDetailsOf';
 import { normalizeSeverity } from './normalizeSeverity';
 
 export function parseYarnClassicAuditNdjson(rawOutput: string, installedVersions: Record<string, string>): Finding[] {
@@ -34,6 +35,7 @@ export function parseYarnClassicAuditNdjson(rawOutput: string, installedVersions
       packageVersion: installedVersions[name] ?? '*',
       advisoryId,
       severity: normalizeSeverity(advisory.severity),
+      ...advisoryDetailsOf(advisory),
     });
   }
 

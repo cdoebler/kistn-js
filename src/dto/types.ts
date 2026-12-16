@@ -13,6 +13,9 @@ export interface Finding {
   packageVersion: string;
   advisoryId: string;
   severity: string;
+  /** Optional so Finding literals built by library consumers keep compiling; null = unknown. */
+  title?: string | null;
+  cveId?: string | null;
 }
 
 export interface InventoryPayload {

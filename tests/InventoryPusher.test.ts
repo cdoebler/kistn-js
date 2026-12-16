@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LocalHashCache } from '../src/cache/LocalHashCache';
 import { CollectorInterface } from '../src/collectors/CollectorInterface';
 import { InventoryPayload } from '../src/dto/types';
+import { computeFindingsHash, computeHash } from '../src/HashComputer';
 import { InventoryClientLike, InventoryPusher } from '../src/InventoryPusher';
 import { TransmitMode } from '../src/TransmitMode';
 
@@ -50,10 +51,10 @@ describe('InventoryPusher', () => {
     cache = makeCache();
   });
 
-  it('skips collection entirely when local lockfile hash cache matches', async () => {
+  it('skips collection entirely when local lockfile hash cache matches and the audit tool is unavailable', async () => {
     cache = makeCache({ get: vi.fn().mockReturnValue('lockhash-1') } as Partial<LocalHashCache>);
     const collectSpy = vi.fn().mockReturnValue(makePayload());
-    const collector = makeCollector({ collect: collectSpy, lockFileHash: () => 'lockhash-1' });
+    const collector = makeCollector({ collect: collectSpy, lockFileHash: () => 'lockhash-1', isToolAvailable: () => false });
 
     const pusher = new InventoryPusher(client, [collector], cache);
     await pusher.pushAll();
@@ -73,18 +74,48 @@ describe('InventoryPusher', () => {
     expect(client.getHashes).toHaveBeenCalledTimes(1);
   });
 
-  it('skips push when content hash matches server hash, and caches lockfile hash', async () => {
-    const payload = makePayload();
-    const { computeHash } = await import('../src/HashComputer');
-    const contentHash = computeHash(payload);
+  it('collects despite an unchanged lockfile when the audit tool is available (new advisories)', async () => {
+    cache = makeCache({ get: vi.fn().mockReturnValue('lockhash-1') } as Partial<LocalHashCache>);
+    const collectSpy = vi.fn().mockReturnValue(makePayload());
 
-    client = makeClient({ getHashes: vi.fn().mockResolvedValue({ npm: contentHash }) });
+    const pusher = new InventoryPusher(client, [makeCollector({ collect: collectSpy })], cache);
+    await pusher.pushAll();
+
+    expect(collectSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('skips push when content hash matches server hash and findings hash matches cache, and caches lockfile hash', async () => {
+    const payload = makePayload();
+    client = makeClient({ getHashes: vi.fn().mockResolvedValue({ npm: computeHash(payload) }) });
+    cache = makeCache({
+      get: vi.fn((key: string) => (key === 'npm.findings' ? computeFindingsHash(payload) : null)),
+    } as Partial<LocalHashCache>);
     const collector = makeCollector({ collect: () => payload });
 
     const pusher = new InventoryPusher(client, [collector], cache);
     await pusher.pushAll();
 
     expect(client.push).not.toHaveBeenCalled();
+    expect(cache.set).toHaveBeenCalledWith('npm', 'lockhash-1');
+  });
+
+  it('pushes findings-only changes without uploading lock files, then caches the findings hash', async () => {
+    const before = makePayload();
+    before.findings = [{ packageName: 'lodash', packageVersion: '1.0.0', advisoryId: 'GHSA-p6mc-m468-83gw', severity: 'high', title: null, cveId: null }];
+    const after = makePayload();
+    after.findings = [{ ...before.findings[0], title: 'Prototype Pollution in lodash', cveId: 'CVE-2020-8203' }];
+
+    client = makeClient({ getHashes: vi.fn().mockResolvedValue({ npm: computeHash(after) }) });
+    cache = makeCache({
+      get: vi.fn((key: string) => (key === 'npm.findings' ? computeFindingsHash(before) : null)),
+    } as Partial<LocalHashCache>);
+
+    const pusher = new InventoryPusher(client, [makeCollector({ collect: () => after })], cache, TransmitMode.Always);
+    await pusher.pushAll();
+
+    expect(client.push).toHaveBeenCalledWith({ npm: after });
+    expect(client.uploadFiles).not.toHaveBeenCalled();
+    expect(cache.set).toHaveBeenCalledWith('npm.findings', computeFindingsHash(after));
     expect(cache.set).toHaveBeenCalledWith('npm', 'lockhash-1');
   });
 

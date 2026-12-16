@@ -6,3 +6,4 @@ coverage/
 kistn.config.js
 kistn.config.json
 *.tsbuildinfo
+.tmp/

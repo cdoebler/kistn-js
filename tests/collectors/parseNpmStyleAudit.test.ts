@@ -16,7 +16,7 @@ describe('parseNpmStyleAudit', () => {
     const findings = parseNpmStyleAudit(json, { lodash: '4.17.20' });
 
     expect(findings).toEqual([
-      { packageName: 'lodash', packageVersion: '4.17.20', advisoryId: 'GHSA-abcd-1234-efgh', severity: 'high' },
+      { packageName: 'lodash', packageVersion: '4.17.20', advisoryId: 'GHSA-abcd-1234-efgh', severity: 'high', title: null, cveId: null },
     ]);
   });
 
@@ -54,7 +54,7 @@ describe('parseNpmStyleAudit', () => {
     const findings = parseNpmStyleAudit(json, { braces: '3.0.3', micromatch: '4.0.8', 'fast-glob': '3.3.1' });
 
     expect(findings).toEqual([
-      { packageName: 'braces', packageVersion: '3.0.3', advisoryId: 'GHSA-vfj7-8cjw-p6xm', severity: 'high' },
+      { packageName: 'braces', packageVersion: '3.0.3', advisoryId: 'GHSA-vfj7-8cjw-p6xm', severity: 'high', title: null, cveId: null },
     ]);
   });
 
@@ -75,8 +75,8 @@ describe('parseNpmStyleAudit', () => {
     });
 
     expect(parseNpmStyleAudit(json, {})).toEqual([
-      { packageName: 'lodash', packageVersion: '*', advisoryId: 'GHSA-aaaa-bbbb-cccc', severity: 'medium' },
-      { packageName: 'lodash', packageVersion: '*', advisoryId: 'NPM-1096410', severity: 'critical' },
+      { packageName: 'lodash', packageVersion: '*', advisoryId: 'GHSA-aaaa-bbbb-cccc', severity: 'medium', title: null, cveId: null },
+      { packageName: 'lodash', packageVersion: '*', advisoryId: 'NPM-1096410', severity: 'critical', title: null, cveId: null },
     ]);
   });
 
@@ -94,5 +94,34 @@ describe('parseNpmStyleAudit', () => {
     const json = JSON.stringify({ vulnerabilities: { lodash: { name: 'lodash', severity: 'high' } } });
 
     expect(parseNpmStyleAudit(json, {})).toEqual([]);
+  });
+});
+
+describe('parseNpmStyleAudit advisory details', () => {
+  it('takes the title from the via object and sends no CVE (npm audit has none)', () => {
+    const json = JSON.stringify({
+      vulnerabilities: {
+        braces: {
+          name: 'braces',
+          severity: 'high',
+          via: [{
+            source: 1098094,
+            name: 'braces',
+            title: 'Uncontrolled resource consumption in braces',
+            url: 'https://github.com/advisories/GHSA-grv7-fg5c-xmjg',
+            severity: 'high',
+          }],
+        },
+      },
+    });
+
+    expect(parseNpmStyleAudit(json, { braces: '3.0.2' })).toEqual([{
+      packageName: 'braces',
+      packageVersion: '3.0.2',
+      advisoryId: 'GHSA-grv7-fg5c-xmjg',
+      severity: 'high',
+      title: 'Uncontrolled resource consumption in braces',
+      cveId: null,
+    }]);
   });
 });

@@ -24,8 +24,8 @@ describe('parsePnpmAudit', () => {
     const findings = parsePnpmAudit(rawJson, { lodash: '4.17.15', minimist: '0.0.8' });
 
     expect(findings).toEqual([
-      { packageName: 'lodash', packageVersion: '4.17.15', advisoryId: 'GHSA-p6mc-m468-83gw', severity: 'high' },
-      { packageName: 'minimist', packageVersion: '0.0.8', advisoryId: 'GHSA-vh95-rmgr-6w4m', severity: 'critical' },
+      { packageName: 'lodash', packageVersion: '4.17.15', advisoryId: 'GHSA-p6mc-m468-83gw', severity: 'high', title: null, cveId: null },
+      { packageName: 'minimist', packageVersion: '0.0.8', advisoryId: 'GHSA-vh95-rmgr-6w4m', severity: 'critical', title: null, cveId: null },
     ]);
   });
 
@@ -43,7 +43,7 @@ describe('parsePnpmAudit', () => {
     const findings = parsePnpmAudit(rawJson, {});
 
     expect(findings).toEqual([
-      { packageName: 'lodash', packageVersion: '*', advisoryId: 'GHSA-abcd-1234-efgh', severity: 'medium' },
+      { packageName: 'lodash', packageVersion: '*', advisoryId: 'GHSA-abcd-1234-efgh', severity: 'medium', title: null, cveId: null },
     ]);
   });
 
@@ -56,7 +56,7 @@ describe('parsePnpmAudit', () => {
 
     const findings = parsePnpmAudit(rawJson, {});
 
-    expect(findings).toEqual([{ packageName: 'lodash', packageVersion: '*', advisoryId: 'NPM-1096410', severity: 'low' }]);
+    expect(findings).toEqual([{ packageName: 'lodash', packageVersion: '*', advisoryId: 'NPM-1096410', severity: 'low', title: null, cveId: null }]);
   });
 
   it('skips advisories without any identifier', () => {
@@ -86,5 +86,23 @@ describe('parsePnpmAudit', () => {
     });
 
     expect(parsePnpmAudit(rawJson, {})).toEqual([]);
+  });
+});
+
+describe('parsePnpmAudit advisory details', () => {
+  it('extracts title and first CVE', () => {
+    const rawJson = JSON.stringify({
+      advisories: {
+        '1065': {
+          module_name: 'lodash',
+          severity: 'high',
+          github_advisory_id: 'GHSA-p6mc-m468-83gw',
+          title: 'Prototype Pollution in lodash',
+          cves: ['CVE-2020-8203'],
+        },
+      },
+    });
+
+    expect(parsePnpmAudit(rawJson, {})[0]).toMatchObject({ title: 'Prototype Pollution in lodash', cveId: 'CVE-2020-8203' });
   });
 });

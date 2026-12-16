@@ -1,7 +1,7 @@
 import { LocalHashCache } from './cache/LocalHashCache';
 import { CollectorInterface } from './collectors/CollectorInterface';
 import { InventoryPayload } from './dto/types';
-import { computeHash } from './HashComputer';
+import { computeFindingsHash, computeHash } from './HashComputer';
 import { TransmitMode } from './TransmitMode';
 
 export interface InventoryClientLike {
@@ -24,6 +24,7 @@ export class InventoryPusher {
     const payloads: Record<string, InventoryPayload> = {};
     const uploadFiles: Record<string, string> = {};
     const pushedLockHashes: Record<string, string> = {};
+    const pushedFindingsHashes: Record<string, string> = {};
 
     for (const collector of this.collectors) {
       const ecosystem = collector.ecosystem();
@@ -32,7 +33,8 @@ export class InventoryPusher {
       const cachedLockHash = this.cache.get(ecosystem);
       const localLockHash = collector.lockFileHash();
 
-      if (cachedLockHash !== null && localLockHash !== null && cachedLockHash === localLockHash) {
+      // With the audit tool available, findings can change while the lockfile doesn't (new advisories).
+      if (cachedLockHash !== null && localLockHash !== null && cachedLockHash === localLockHash && !collector.isToolAvailable()) {
         continue;
       }
 
@@ -41,8 +43,11 @@ export class InventoryPusher {
         continue;
       }
 
-      const contentHash = computeHash(payload);
-      if (contentHash === serverHash) {
+      const findingsKey = `${ecosystem}.findings`;
+      const findingsHash = computeFindingsHash(payload);
+      const packagesChanged = computeHash(payload) !== serverHash;
+
+      if (!packagesChanged && findingsHash === this.cache.get(findingsKey)) {
         if (localLockHash !== null) {
           this.cache.set(ecosystem, localLockHash);
         }
@@ -50,13 +55,14 @@ export class InventoryPusher {
       }
 
       payloads[ecosystem] = payload;
+      pushedFindingsHashes[findingsKey] = findingsHash;
 
       if (localLockHash !== null) {
         pushedLockHashes[ecosystem] = localLockHash;
       }
 
       const lockFiles = collector.lockFiles();
-      if (this.shouldUploadFiles(collector) && Object.keys(lockFiles).length > 0) {
+      if (packagesChanged && this.shouldUploadFiles(collector) && Object.keys(lockFiles).length > 0) {
         Object.assign(uploadFiles, lockFiles);
       }
     }
@@ -71,8 +77,8 @@ export class InventoryPusher {
       await this.client.uploadFiles(uploadFiles);
     }
 
-    for (const [ecosystem, lockHash] of Object.entries(pushedLockHashes)) {
-      this.cache.set(ecosystem, lockHash);
+    for (const [key, hash] of Object.entries({ ...pushedLockHashes, ...pushedFindingsHashes })) {
+      this.cache.set(key, hash);
     }
   }
 

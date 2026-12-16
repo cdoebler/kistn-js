@@ -1,5 +1,6 @@
 import { Finding } from '../dto/types';
 import { advisoryIdOf } from './advisoryIdOf';
+import { advisoryDetailsOf } from './advisoryDetailsOf';
 import { normalizeSeverity } from './normalizeSeverity';
 
 // bun audit --json outputs: { "<package-name>": [{ id, url, title, severity, ... }] }
@@ -38,6 +39,7 @@ export function parseBunAudit(rawJson: string, installedVersions: Record<string,
         packageVersion: installedVersions[packageName] ?? '*',
         advisoryId,
         severity: normalizeSeverity(advisory.severity),
+        ...advisoryDetailsOf(advisory),
       });
     }
   }
