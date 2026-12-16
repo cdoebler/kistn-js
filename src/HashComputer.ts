@@ -1,20 +1,12 @@
 import { createHash } from 'node:crypto';
-import { InventoryPayload } from './dto/types';
-
-interface HashedPackage {
-  name: string;
-  version: string;
-  is_direct: boolean;
-  is_dev: boolean;
-  depth: number | null;
-}
+import { InventoryPayload, toPackagePayload } from './dto/types';
 
 /**
  * Re-creates PHP's default `json_encode` escaping so the resulting byte
- * stream — and therefore the sha256 hash — matches the PHP client exactly.
- * PHP escapes `/` as `\/` and any non-ASCII code point as `\uXXXX` unless
- * the caller passes JSON_UNESCAPED_SLASHES / JSON_UNESCAPED_UNICODE, which
- * the PHP HashComputer does not.
+ * stream — and therefore the sha256 hash — matches the hash the server
+ * stores for the pushed packages. PHP escapes `/` as `\/` and any non-ASCII
+ * code point as `\uXXXX` unless the caller passes JSON_UNESCAPED_SLASHES /
+ * JSON_UNESCAPED_UNICODE, which the server does not.
  */
 function phpStyleJsonEncode(value: unknown): string {
   return JSON.stringify(value)
@@ -23,13 +15,7 @@ function phpStyleJsonEncode(value: unknown): string {
 }
 
 export function computeHash(payload: InventoryPayload): string {
-  const reduced: HashedPackage[] = payload.packages.map((p) => ({
-    name: p.name,
-    version: p.version,
-    is_direct: p.isDirect,
-    is_dev: p.isDev,
-    depth: p.depth,
-  }));
+  const reduced = payload.packages.map(toPackagePayload);
 
   reduced.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 

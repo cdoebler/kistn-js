@@ -13,6 +13,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `title` and `cve_id` are part of the findings hash: every installation pushes once after upgrading, which fills in titles for findings already on the server.
 - The lockfile cache now skips collection only when the package manager CLI is unavailable.
 
+### Fixed
+- An unchanged inventory is no longer pushed (and its files no longer uploaded) on every run: the content hash now covers the same package fields the server hashes, including `available_version`.
+
 ## [0.1.0]
 
 - Initial release.

@@ -8,6 +8,27 @@ export interface Package {
   availableVersion?: string | null;
 }
 
+/** A package as sent in the inventory push; computeHash hashes this same shape, as the server does. */
+export interface PackagePayload {
+  name: string;
+  version: string;
+  is_direct: boolean;
+  is_dev: boolean;
+  depth: number | null;
+  available_version: string | null;
+}
+
+export function toPackagePayload(p: Package): PackagePayload {
+  return {
+    name: p.name,
+    version: p.version,
+    is_direct: p.isDirect,
+    is_dev: p.isDev,
+    depth: p.depth,
+    available_version: p.availableVersion ?? null,
+  };
+}
+
 export interface Finding {
   packageName: string;
   packageVersion: string;

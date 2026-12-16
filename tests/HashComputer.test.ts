@@ -16,14 +16,21 @@ describe('computeHash', () => {
 
   it('matches manual sha256 of PHP-style-escaped sorted JSON', () => {
     const payload = createInventoryPayload([pkg({ name: 'lodash', version: '4.17.21', depth: 1 })]);
-    const expectedJson = '[{"name":"lodash","version":"4.17.21","is_direct":true,"is_dev":false,"depth":1}]';
+    const expectedJson = '[{"name":"lodash","version":"4.17.21","is_direct":true,"is_dev":false,"depth":1,"available_version":null}]';
     const expected = createHash('sha256').update(expectedJson).digest('hex');
     expect(computeHash(payload)).toBe(expected);
   });
 
   it('escapes forward slashes like PHP json_encode', () => {
     const payload = createInventoryPayload([pkg({ name: 'a/b', version: '1.0.0' })]);
-    const expectedJson = '[{"name":"a\\/b","version":"1.0.0","is_direct":true,"is_dev":false,"depth":0}]';
+    const expectedJson = '[{"name":"a\\/b","version":"1.0.0","is_direct":true,"is_dev":false,"depth":0,"available_version":null}]';
+    const expected = createHash('sha256').update(expectedJson).digest('hex');
+    expect(computeHash(payload)).toBe(expected);
+  });
+
+  it('includes the available version, like the pushed payload the server hashes', () => {
+    const payload = createInventoryPayload([pkg({ name: 'lodash', version: '4.17.20', availableVersion: '4.17.21' })]);
+    const expectedJson = '[{"name":"lodash","version":"4.17.20","is_direct":true,"is_dev":false,"depth":0,"available_version":"4.17.21"}]';
     const expected = createHash('sha256').update(expectedJson).digest('hex');
     expect(computeHash(payload)).toBe(expected);
   });
@@ -36,7 +43,7 @@ describe('computeHash', () => {
 
   it('escapes non-ASCII code points as \\uXXXX like PHP json_encode', () => {
     const payload = createInventoryPayload([pkg({ name: 'café', version: '1.0.0' })]);
-    const expectedJson = '[{"name":"caf\\u00e9","version":"1.0.0","is_direct":true,"is_dev":false,"depth":0}]';
+    const expectedJson = '[{"name":"caf\\u00e9","version":"1.0.0","is_direct":true,"is_dev":false,"depth":0,"available_version":null}]';
     const expected = createHash('sha256').update(expectedJson).digest('hex');
     expect(computeHash(payload)).toBe(expected);
   });

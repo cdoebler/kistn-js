@@ -2,7 +2,7 @@ import { gzipSync } from 'node:zlib';
 import { basename } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
-import { Package, Finding, InventoryPayload } from '../dto/types';
+import { Finding, InventoryPayload, toPackagePayload } from '../dto/types';
 
 export class ApiException extends Error {
   constructor(public readonly statusCode: number, public readonly body: string) {
@@ -53,14 +53,7 @@ export class InventoryClient {
 
     for (const [ecosystem, payload] of Object.entries(payloads)) {
       ecosystems[ecosystem] = {
-        packages: payload.packages.map((p: Package) => ({
-          name: p.name,
-          version: p.version,
-          is_direct: p.isDirect,
-          is_dev: p.isDev,
-          depth: p.depth,
-          available_version: p.availableVersion ?? null,
-        })),
+        packages: payload.packages.map(toPackagePayload),
         findings: payload.findings.map((f: Finding) => ({
           package_name: f.packageName,
           package_version: f.packageVersion,
